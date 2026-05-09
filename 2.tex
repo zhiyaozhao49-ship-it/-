@@ -1,0 +1,165 @@
+\documentclass[12pt]{ctexart}
+
+% ==================== 宏包 ====================
+\usepackage[a4paper,top=25mm,bottom=25mm,left=20mm,right=20mm]{geometry}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+% ==================== 格式设置（严格按规范） ====================
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.15em}
+\linespread{1.0}
+\pagestyle{plain}
+\raggedbottom
+\captionsetup{font=small, labelsep=quad}
+
+% ==================== 占位信息 ====================
+% TODO: 替换为正式作品题目
+\newcommand{\ContestTitle}{面向合流区微观轨迹安全分析的车道级道路建模与仿真系统}
+
+% TODO: 替换为5名真实参赛队员姓名（按贡献排名）
+\newcommand{\TeamMemberA}{张三}   % 队员1
+\newcommand{\TeamMemberB}{李四}   % 队员2
+\newcommand{\TeamMemberC}{王五}   % 队员3
+\newcommand{\TeamMemberD}{赵六}   % 队员4
+\newcommand{\TeamMemberE}{孙七}   % 队员5
+
+% TODO: 替换为真实指导教师姓名
+\newcommand{\AdvisorA}{王老师}    % 指导教师1
+\newcommand{\AdvisorB}{李老师}    % 指导教师2
+
+% TODO: 替换为真实学校名称
+\newcommand{\SchoolName}{XX大学}
+% TODO: 替换为真实院系名称
+\newcommand{\DeptName}{XX学院}
+% TODO: 替换为真实省份和城市
+\newcommand{\CityName}{XX省XX市}
+% TODO: 替换为真实邮编
+\newcommand{\ZipCode}{400000}
+
+% TODO: 按最终内容调整关键词
+\newcommand{\ContestKeywords}{合流区，车道级建模，无人机视频，轨迹提取，微观安全评价}
+
+% ==================== 正文开始 ====================
+\begin{document}
+\zihao{-4}
+
+% ---------- 标题区 ----------
+\begin{center}
+{\zihao{3}\heiti\bfseries \ContestTitle \par}
+\vspace{0.6em}
+参赛团队：\TeamMemberA，\TeamMemberB，\TeamMemberC，\TeamMemberD，\TeamMemberE\par
+指导教师：\AdvisorA，\AdvisorB\par
+（\SchoolName\ \DeptName\ \CityName\ \ZipCode）
+\end{center}
+
+\vspace{0.8em}
+\noindent\textbf{作品内容简介}
+
+合流区是交通组织中的典型复杂场景，主线、支路和匝道在此交汇，车辆在短距离内完成减速、加速、汇入和换道等连续动作。传统调查方法依赖人工判读，难以稳定获取道路结构信息，也无法将视频中的车辆运动准确落到统一的空间基准上。围绕这一问题，我们搭建了一套面向合流区的车道级道路建模与仿真系统。系统由两条相互衔接的工作线组成：第一条从正射影像出发，自动提取道路标线后通过交互式编辑器修正复杂区域，再基于方向线和边界关系检测车道，最终生成结构化的车道级道路模型；第二条将无人机视频逐步配准到该模型对应的空间基准上，经过逐帧稳定、目标检测跟踪和坐标变换后，将车辆轨迹投影到车道坐标系中，进一步计算碰撞时间、冲突后时间和间隙接受等微观安全指标。两条工作线在统一空间基准上紧密衔接，形成了从道路建模到轨迹安全分析的完整闭环工作流。
+
+\vspace{0.5em}
+\noindent\textbf{关键词：}\ContestKeywords
+
+% ==================== 正文 ====================
+\section{研究背景}
+
+合流区包含主线、支路和匝道等多种交通单元，车辆在短距离内完成减速、加速和汇入等连续动作，是微观交通冲突最集中的区域之一。仅依靠人工观察难以长时间保持统计一致性，也无法把道路结构和车辆运动放到同一空间参照中进行分析。
+
+从国内外研究现状来看，道路建模方面的研究已经能够给出较为清晰的道路几何结构，但大多停留在静态地图层面，缺少车道级的拓扑表达。Bender等提出的Lanelet2地图框架为车道级场景提供了结构化的表达方式，不过其建模过程仍以手工标注为主，在合流区这种结构复杂的场景中工作量较大。无人机视频交通分析方面，基于深度学习的车辆检测与跟踪方法已经比较成熟，但视频与地图之间的空间对齐精度一直制约着轨迹数据的可靠性。微观安全分析方面，碰撞时间和冲突后时间等指标已广泛用于交通冲突识别，然而现有工作往往在图像坐标系下直接计算，缺少可靠的车道级空间参照。
+
+综合来看，道路建模、视频观测和交通分析往往被分别处理，缺少将三者贯通的连续工作流。基于上述问题，我们围绕合流区场景搭建了一套连续工作流系统，先完成车道级道路建模，再把无人机视频中的车辆轨迹映射到已建模型上，最终形成面向微观轨迹安全分析的仿真基础。
+
+\section{设计原理}
+
+本系统由两条相互衔接的工作线组成。一条负责从正射影像中提取标线、修正复杂区域并生成车道级道路模型，另一条负责将无人机视频中的车辆轨迹映射到该模型上，进一步支撑速度分析和冲突识别。前者解决的是"路是什么样"的问题，后者解决的是"车在路上怎样运动"的问题，两者连接之后才构成可用于仿真的完整系统。
+
+% TODO: 此处插入系统总体工作流程图（两幅并列）
+% 左图：车道级道路建模工作流（正射影像→标线提取→交互式修正→虚线桥接→车道检测→模型生成）
+% 右图：视频配准与安全分析工作流（无人机视频→畸变校正→级联配准→逐帧稳定→检测跟踪→坐标变换→安全分析）
+% 可使用 out/contest_assets/map_flowchart.png 和 video_flowchart.png，或自行绘制后替换
+\vspace{0.5em}
+
+在道路建模部分，我们首先对正射影像进行颜色空间转换，利用不同标线在颜色上的差异，通过阈值分割分别提取白色实线、白色虚线和黄色标线，得到初始标线掩膜。由于合流区常常存在虚线断裂、边界不完整和导流区结构复杂等问题，仅靠自动提取难以得到足够稳定的结果，因此我们开发了交互式编辑器，提供了箭头区域、桥梁连接、补充绘制、擦除和方向线标注五种工具，支持撤销与重做操作。通过这一环节，我们能够补全断裂标线、清除误检区域并标注车流行驶方向，把零散的标线信息整理成连贯的车道组织关系。
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.38\linewidth}
+\centering
+\includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{outputs/map/masks/binary_mask_edited.png}
+\caption{交互式修正后的标线掩膜}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.38\linewidth}
+\centering
+\includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{outputs/map/lane_detect/all_lanes_visualization.png}
+\caption{车道识别与结构可视化}
+\end{subfigure}
+\caption{标线提取与车道识别结果}
+\end{figure}
+
+完成方向线标注和结构整理之后，我们进一步对虚线标线进行桥接预处理，并基于方向线引导检测车道区域，最终将检测到的车道结构转化为结构化道路模型。该模型不仅保存了车道边界几何信息，还描述了车道之间的连接和相邻关系，可以直接支撑后续的轨迹投影与仿真分析。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.40\linewidth,height=0.28\textheight,keepaspectratio]{outputs/map/lanelet2/lanelet2_standardized_overlay.png}
+\caption{车道级道路模型叠加正射影像}
+\end{figure}
+
+在视频处理部分，我们首先对无人机视频进行去畸变处理和空间配准。我们针对所用相机的镜头参数标定了畸变模型，对每帧图像进行校正。随后设计了三级级联配准策略：第一级利用无人机GPS元数据完成粗略对齐，第二级通过特征点匹配进行精细对齐，第三级可选地利用道路模型几何信息进行最终优化。经过配准后，系统继续进行逐帧稳定处理，以减弱航拍视频中由微小抖动带来的位置漂移。
+
+在车辆检测和轨迹表达阶段，我们使用YOLOv8进行车辆检测，结合ByteTrack算法维持稳定的跟踪身份。随后将车辆轨迹投影到沿车道中心线展开的坐标系中，这样每条轨迹就表达为沿路前进距离和偏离车道中心线距离两个维度，更适合分析跟驰和换道行为。对于离散轨迹点，我们用相邻时刻的位置差估计速度：
+\begin{equation}
+v_i = \frac{s_i - s_{i-1}}{\Delta t},
+\end{equation}
+其中$s_i$表示车辆在第$i$个时刻沿车道方向的位置，$\Delta t$表示相邻采样时刻的时间间隔。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.38\linewidth,height=0.28\textheight,keepaspectratio]{outputs/vedio/DJI_0744/all_trajectories_on_ortho.png}
+\caption{车辆轨迹映射结果}
+\end{figure}
+
+在轨迹已经投影到统一车道坐标后，系统进一步开展微观安全分析。碰撞时间衡量两车按照当前状态继续运动时到潜在碰撞位置所剩余的时间，冲突后时间衡量两辆车先后通过同一冲突区域的时间差。对于同车道跟驰关系，碰撞时间可写为
+\begin{equation}
+\mathrm{TTC} = \frac{s_{\text{lead}} - s_{\text{follow}} - L_{\text{lead}}}{v_{\text{follow}} - v_{\text{lead}}},
+\end{equation}
+其中$s_{\text{lead}}$和$s_{\text{follow}}$分别表示前后车的位置，$L_{\text{lead}}$表示前车车长，$v_{\text{follow}}$和$v_{\text{lead}}$分别表示后车和前车速度。对于合流冲突区域，冲突后时间可理解为前一辆车离开冲突区与后一辆车进入冲突区之间的时间间隔。通过这些指标，我们能够在同一套系统中同时观察道路结构、车辆运行过程和潜在安全风险。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\linewidth,height=0.25\textheight,keepaspectratio]{outputs/vedio/DJI_0744/phase4_speed_curves.png}
+\caption{代表性车辆速度变化曲线}
+\end{figure}
+
+\section{创新特色}
+
+本作品的第一个特色，是把车道级道路建模和微观轨迹安全分析贯通到了同一套系统里。许多工作能够给出清晰的道路识别结果，也有许多工作能够从视频中提取车辆运动，但如果二者无法在统一空间基准上衔接，就难以形成真正可用于仿真的系统。我们完成的工作流把道路结构模型、视频轨迹和安全指标整合在一起，使建模结果可以直接转入后续分析。
+
+第二个特色，是系统面向复杂合流区专门设计了半自动交互修正环节。合流区并非规则单一的道路场景，标线断裂、导流区边界变化和汇入结构交织都很常见。完全依赖自动提取容易在关键位置留下误差，而完全依赖人工绘制又会显著增加工作量。我们在自动提取基础上加入可控修正，使系统既保留了自动化效率，也兼顾了复杂场景下的可用性。
+
+第三个特色，是模型结果不只是静态展示，而是能够进一步服务仿真建模和安全评价。系统输出的结构化道路模型可直接用于车道组织表达，轨迹投影结果可直接用于速度分析和冲突识别，具备持续扩展到微观交通仿真与行为研究的基础。
+
+\section{应用前景}
+
+对于合流区交通组织优化而言，本系统能够把道路结构和运行状态放到同一张车道级地图中进行表达，有助于识别瓶颈位置、观察速度变化并分析冲突高发区域。对于微观交通仿真而言，系统形成的结构化道路模型可以作为底图基础，轨迹投影结果又能够为参数标定和行为验证提供数据支撑，减少仿真建模与实际观测之间的脱节。
+
+对于无人机交通调查工作而言，本系统也具有较好的辅助价值。传统无人机调查往往需要在影像判读、轨迹整理和结构说明之间反复切换，而本系统将这些环节纳入统一流程，使采集、建模和分析之间的衔接更加顺畅。该系统同样具备较强的可视化表达能力，既能呈现道路建模结果，也能展示车辆运动和安全分析过程，适合作为复杂交通系统认知与演示的平台。
+
+% ==================== 参考文献 ====================
+\begin{thebibliography}{9}
+\bibitem{ref1} 王炜，过秀成．交通工程学[M]．北京：人民交通出版社，2011：92--105．
+\bibitem{ref2} 李瑞敏，荣建．交通冲突技术及其安全评价方法研究[J]．交通运输系统工程与信息，2014，14(4)：154--160．
+\bibitem{ref3} 谢军，李晔，张宏．基于无人机视频的道路交通流参数提取方法研究[J]．公路交通科技，2019，36(8)：120--128．
+\bibitem{ref4} Bender P, Ziegler J, Stiller C. Lanelets: Efficient map representation for autonomous driving[C]//IEEE Intelligent Vehicles Symposium. Baden-Baden: IEEE, 2014: 420--425.
+\bibitem{ref5} Minderhoud M, Bovy P. Extended time-to-collision measures for road traffic safety assessment[J]. Accident Analysis and Prevention, 2001, 33(1): 89--97.
+\bibitem{ref6} Jocher G, Chaurasia A, Qiu J. Ultralytics YOLOv8[CP/OL]. 2023. https://github.com/ultralytics/ultralytics.
+\bibitem{ref7} Zhang Y, Sun P, Jiang Y, et al. ByteTrack: Multi-object tracking by associating every detection box[C]//European Conference on Computer Vision. Cham: Springer, 2022: 1--21.
+\bibitem{ref8} DeTone D, Malisiewicz T, Rabinovich A. SuperPoint: Self-supervised interest point detection and description[C]//IEEE Conference on Computer Vision and Pattern Recognition Workshops. Salt Lake City: IEEE, 2018: 224--236.
+\bibitem{ref9} Lindenberger P, Lepetit V, Pollefeys M. LightGlue: Local feature matching at light speed[C]//IEEE/CVF International Conference on Computer Vision. Paris: IEEE, 2023: 6272--6281.
+\end{thebibliography}
+
+\end{document}
